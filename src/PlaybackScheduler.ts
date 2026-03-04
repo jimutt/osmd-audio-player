@@ -20,7 +20,7 @@ export default class PlaybackScheduler {
   private schedulerIntervalHandle: number = null;
   private scheduleInterval: number = 200; // Milliseconds
   private schedulePeriod: number = 500;
-  private tickDenominator: number = 1024;
+  private tickDenominator: number = 60480; // 60480 = 2^6 × 3^3 × 5 × 7: 64th notes, triple-nested triplets, quintuplets, septuplets
 
   private lastTickOffset: number = 300; // Hack to get the initial notes play better
   private playing: boolean = false;
