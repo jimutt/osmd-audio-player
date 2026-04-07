@@ -2,22 +2,25 @@
   "name": "osmd-audio-player",
   "version": "0.7.0",
   "description": "OSMD audio player",
+  "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
     "dev": "tsc -w",
-    "test": "jest",
-    "prepare": "npm run build",
+    "test": "vitest run",
+    "prepare": "yarn build",
     "build": "tsc -p tsconfig.build.json",
     "build-umd": "rollup -c rollup.umd.config.js",
-    "install-demo:vue": "npm install --prefix demos/vue-player-demo",
-    "install-demo:basic": "npm install --prefix demos/basic",
+    "install-demo:vue": "yarn --cwd demos/vue-player-demo install",
+    "install-demo:basic": "yarn --cwd demos/basic install",
     "install-demos": "run-p install-demo:*",
-    "build-demo:vue": "npm run build --prefix demos/vue-player-demo",
-    "build-demo:basic": "npm run build --prefix demos/basic",
+    "build-demo:vue": "yarn --cwd demos/vue-player-demo build",
+    "build-demo:basic": "yarn --cwd demos/basic build",
     "build-demos": "run-p build-demo:*",
     "build-all": "run-s build build-umd build-demos",
-    "netlify-build": "run-s build install-demos build-demos"
+    "netlify-build": "run-s build install-demos build-demos",
+    "lint": "eslint src/",
+    "format": "prettier --write src/"
   },
   "author": "Jimmy Utterström",
   "license": "MIT",
@@ -33,25 +36,28 @@
     "music notation"
   ],
   "dependencies": {
-    "opensheetmusicdisplay": "^0.8.4",
+    "opensheetmusicdisplay": "^1.9.7",
     "soundfont-player": "^0.12.0",
-    "standardized-audio-context": "^24.1.25"
+    "standardized-audio-context": "^25.3.77"
+  },
+  "resolutions": {
+    "tar": ">=7.5.7"
   },
   "devDependencies": {
-    "@babel/core": "^7.9.6",
-    "@babel/preset-env": "^7.9.6",
-    "@babel/preset-typescript": "^7.9.0",
-    "@rollup/plugin-commonjs": "^15.0.0",
-    "@rollup/plugin-node-resolve": "^9.0.0",
-    "@rollup/plugin-typescript": "^6.0.0",
-    "@types/jest": "^25.2.1",
-    "babel-jest": "^26.0.1",
-    "jest": "^26.0.1",
+    "@eslint/js": "^10.0.1",
+    "@rollup/plugin-commonjs": "^29.0.2",
+    "@rollup/plugin-node-resolve": "^16.0.3",
+    "@rollup/plugin-terser": "^1.0.0",
+    "@rollup/plugin-typescript": "^12.3.0",
+    "eslint": "^10.2.0",
+    "eslint-config-prettier": "^10.1.8",
+    "jsdom": "^29.0.1",
     "npm-run-all": "^4.1.5",
-    "rollup": "^2.26.11",
-    "rollup-plugin-terser": "^7.0.2",
-    "ts-mockito": "^2.5.0",
-    "tslib": "^2.0.1",
-    "typescript": "^3.7.5"
+    "prettier": "^3.8.1",
+    "rollup": "^4.60.1",
+    "tslib": "^2.8.1",
+    "typescript": "^5.9.0",
+    "typescript-eslint": "^8.58.0",
+    "vitest": "^4.1.2"
   }
 }

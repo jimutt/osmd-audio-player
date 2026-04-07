@@ -1,17 +1,17 @@
+import { describe, test, expect, vi } from "vitest";
 import PlaybackEngine from ".";
-import { mock, instance, when } from "ts-mockito";
-import { OpenSheetMusicDisplay, Cursor, MusicSheet, PlaybackSettings, Fraction } from "opensheetmusicdisplay";
+import { OpenSheetMusicDisplay } from "opensheetmusicdisplay";
 import { PlaybackEvent, PlaybackState } from "./PlaybackEngine";
 import { IAudioContext } from "standardized-audio-context";
 
-jest.mock("./PlaybackScheduler");
+vi.mock("./PlaybackScheduler");
 
 describe("PlaybackEngine", () => {
   describe("Events", () => {
     test("Playback state event on loadScore()", async () => {
       const acMock = createMockedAudioContext();
       const osmdMock = createOsmdMock();
-      const stateCb = jest.fn();
+      const stateCb = vi.fn();
 
       const pbEngine = new PlaybackEngine(acMock);
 
@@ -25,7 +25,7 @@ describe("PlaybackEngine", () => {
     test("Playback state event on play()", async () => {
       const acMock = createMockedAudioContext();
       const osmdMock = createOsmdMock();
-      const stateCb = jest.fn();
+      const stateCb = vi.fn();
 
       const pbEngine = new PlaybackEngine(acMock);
 
@@ -40,7 +40,7 @@ describe("PlaybackEngine", () => {
     test("Playback state event on stop()", async () => {
       const acMock = createMockedAudioContext();
       const osmdMock = createOsmdMock();
-      const stateCb = jest.fn();
+      const stateCb = vi.fn();
 
       const pbEngine = new PlaybackEngine(acMock);
 
@@ -56,7 +56,7 @@ describe("PlaybackEngine", () => {
     test("Playback state event on pause()", async () => {
       const acMock = createMockedAudioContext();
       const osmdMock = createOsmdMock();
-      const stateCb = jest.fn();
+      const stateCb = vi.fn();
 
       const pbEngine = new PlaybackEngine(acMock);
 
@@ -72,26 +72,28 @@ describe("PlaybackEngine", () => {
 });
 
 function createMockedAudioContext(): IAudioContext {
-  return ({
+  return {
     currentTime: 0,
-    suspend: jest.fn(async () => {}),
-    resume: jest.fn(async () => {}),
-  } as unknown) as IAudioContext;
+    suspend: vi.fn(async () => {}),
+    resume: vi.fn(async () => {}),
+  } as unknown as IAudioContext;
 }
 
 function createOsmdMock(): OpenSheetMusicDisplay {
-  const mockedOsmd = mock(OpenSheetMusicDisplay);
-  const mockedSheet = mock(MusicSheet);
-  const mockedPlaybackSettings = mock(PlaybackSettings);
-  const mockedFraction = mock(Fraction);
-  const mockedCursor = mock(Cursor);
-
-  //@ts-ignore
-  when(mockedCursor.Iterator).thenReturn({ EndReached: true });
-  when(mockedOsmd.cursor).thenReturn(instance(mockedCursor));
-  when(mockedSheet.Instruments).thenReturn([]);
-  when(mockedPlaybackSettings.rhythm).thenReturn(instance(mockedFraction));
-  when(mockedSheet.SheetPlaybackSetting).thenReturn(instance(mockedPlaybackSettings));
-  when(mockedOsmd.Sheet).thenReturn(instance(mockedSheet));
-  return instance(mockedOsmd);
+  return {
+    cursor: {
+      Iterator: { EndReached: true },
+      show: vi.fn(),
+      hide: vi.fn(),
+      next: vi.fn(),
+      reset: vi.fn(),
+      VoicesUnderCursor: vi.fn(() => []),
+    },
+    Sheet: {
+      Instruments: [],
+      SheetPlaybackSetting: { rhythm: {} },
+      HasBPMInfo: false,
+      DefaultStartTempoInBpm: 120,
+    },
+  } as unknown as OpenSheetMusicDisplay;
 }

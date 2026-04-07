@@ -1,11 +1,22 @@
 import PlaybackScheduler from "./PlaybackScheduler";
-import { Cursor, OpenSheetMusicDisplay, MusicSheet, Note, Instrument, Voice } from "opensheetmusicdisplay";
+import {
+  Cursor,
+  OpenSheetMusicDisplay,
+  MusicSheet,
+  Note,
+  Instrument,
+  Voice,
+} from "opensheetmusicdisplay";
 import { SoundfontPlayer } from "./players/SoundfontPlayer";
 import { InstrumentPlayer, PlaybackInstrument } from "./players/InstrumentPlayer";
 import { NotePlaybackInstruction } from "./players/NotePlaybackOptions";
 import { getNoteDuration, getNoteVolume, getNoteArticulationStyle } from "./internals/noteHelpers";
 import { EventEmitter } from "./internals/EventEmitter";
 import { AudioContext, IAudioContext } from "standardized-audio-context";
+
+interface VoiceWithMidi extends Voice {
+  midiInstrumentId: number;
+}
 
 export enum PlaybackState {
   INIT = "INIT",
@@ -44,7 +55,10 @@ export default class PlaybackEngine {
   public scoreInstruments: Instrument[] = [];
   public ready: boolean = false;
 
-  constructor(context: IAudioContext = new AudioContext(), instrumentPlayer: InstrumentPlayer = new SoundfontPlayer()) {
+  constructor(
+    context: IAudioContext = new AudioContext(),
+    instrumentPlayer: InstrumentPlayer = new SoundfontPlayer(),
+  ) {
     this.ac = context;
     this.ac.suspend();
 
@@ -79,13 +93,15 @@ export default class PlaybackEngine {
 
   public getPlaybackInstrument(voiceId: number): PlaybackInstrument {
     if (!this.sheet) return null;
-    const voice = this.sheet.Instruments.flatMap(i => i.Voices).find(v => v.VoiceId === voiceId);
-    return this.availableInstruments.find(i => i.midiId === (voice as any).midiInstrumentId);
+    const voice = this.sheet.Instruments.flatMap((i) => i.Voices).find(
+      (v) => v.VoiceId === voiceId,
+    );
+    return this.availableInstruments.find((i) => i.midiId === (voice as VoiceWithMidi).midiInstrumentId);
   }
 
   public async setInstrument(voice: Voice, midiInstrumentId: number): Promise<void> {
     await this.instrumentPlayer.load(midiInstrumentId);
-    (voice as any).midiInstrumentId = midiInstrumentId;
+    (voice as VoiceWithMidi).midiInstrumentId = midiInstrumentId;
   }
 
   async loadScore(osmd: OpenSheetMusicDisplay): Promise<void> {
@@ -101,7 +117,7 @@ export default class PlaybackEngine {
     this.initInstruments();
 
     this.scheduler = new PlaybackScheduler(this.wholeNoteLength, this.ac, (delay, notes) =>
-      this.notePlaybackCallback(delay, notes)
+      this.notePlaybackCallback(delay, notes),
     );
 
     this.countAndSetIterationSteps();
@@ -112,15 +128,17 @@ export default class PlaybackEngine {
   private initInstruments() {
     for (const i of this.sheet.Instruments) {
       for (const v of i.Voices) {
-        (v as any).midiInstrumentId = i.MidiInstrumentId;
+        (v as VoiceWithMidi).midiInstrumentId = i.MidiInstrumentId;
       }
     }
   }
 
   private async loadInstruments() {
-    let playerPromises: Promise<void>[] = [];
+    const playerPromises: Promise<void>[] = [];
     for (const i of this.sheet.Instruments) {
-      const pbInstrument = this.availableInstruments.find(pbi => pbi.midiId === i.MidiInstrumentId);
+      const pbInstrument = this.availableInstruments.find(
+        (pbi) => pbi.midiId === i.MidiInstrumentId,
+      );
       if (pbInstrument == null) {
         this.fallbackToPiano(i);
       }
@@ -130,10 +148,12 @@ export default class PlaybackEngine {
   }
 
   private fallbackToPiano(i: Instrument) {
-    console.warn(`Can't find playback instrument for midiInstrumentId ${i.MidiInstrumentId}. Falling back to piano`);
+    console.warn(
+      `Can't find playback instrument for midiInstrumentId ${i.MidiInstrumentId}. Falling back to piano`,
+    );
     i.MidiInstrumentId = 0;
 
-    if (this.availableInstruments.find(i => i.midiId === 0) == null) {
+    if (this.availableInstruments.find((i) => i.midiId === 0) == null) {
       throw new Error("Piano fallback failed, grand piano not supported");
     }
   }
@@ -168,7 +188,7 @@ export default class PlaybackEngine {
     this.clearTimeouts();
   }
 
-  jumpToStep(step) {
+  jumpToStep(step: number) {
     this.pause();
     if (this.currentIterationStep > step) {
       this.cursor.reset();
@@ -179,7 +199,8 @@ export default class PlaybackEngine {
       ++this.currentIterationStep;
     }
     let schedulerStep = this.currentIterationStep;
-    if (this.currentIterationStep > 0 && this.currentIterationStep < this.iterationSteps) ++schedulerStep;
+    if (this.currentIterationStep > 0 && this.currentIterationStep < this.iterationSteps)
+      ++schedulerStep;
     this.scheduler.setIterationStep(schedulerStep);
   }
 
@@ -188,7 +209,7 @@ export default class PlaybackEngine {
     if (this.scheduler) this.scheduler.wholeNoteLength = this.wholeNoteLength;
   }
 
-  public on(event: PlaybackEvent, cb: (...args: any[]) => void) {
+  public on(event: PlaybackEvent, cb: (...args: unknown[]) => void) {
     this.events.on(event, cb);
   }
 
@@ -206,11 +227,11 @@ export default class PlaybackEngine {
     this.cursor.reset();
   }
 
-  private notePlaybackCallback(audioDelay, notes: Note[]) {
+  private notePlaybackCallback(audioDelay: number, notes: Note[]) {
     if (this.state !== PlaybackState.PLAYING) return;
-    let scheduledNotes: Map<number, NotePlaybackInstruction[]> = new Map();
+    const scheduledNotes: Map<number, NotePlaybackInstruction[]> = new Map();
 
-    for (let note of notes) {
+    for (const note of notes) {
       if (note.isRest()) {
         continue;
       }
@@ -219,7 +240,7 @@ export default class PlaybackEngine {
       const noteVolume = getNoteVolume(note);
       const noteArticulation = getNoteArticulationStyle(note);
 
-      const midiPlaybackInstrument = (note as any).ParentVoiceEntry.ParentVoice.midiInstrumentId;
+      const midiPlaybackInstrument = (note.ParentVoiceEntry.ParentVoice as VoiceWithMidi).midiInstrumentId;
       const fixedKey = note.ParentVoiceEntry.ParentVoice.Parent.SubInstruments[0].fixedKey || 0;
 
       if (!scheduledNotes.has(midiPlaybackInstrument)) {
@@ -240,7 +261,7 @@ export default class PlaybackEngine {
 
     this.timeoutHandles.push(
       window.setTimeout(() => this.iterationCallback(), Math.max(0, audioDelay * 1000 - 35)), // Subtracting 35 milliseconds to compensate for update delay
-      window.setTimeout(() => this.events.emit(PlaybackEvent.ITERATION, notes), audioDelay * 1000)
+      window.setTimeout(() => this.events.emit(PlaybackEvent.ITERATION, notes), audioDelay * 1000),
     );
   }
 
@@ -252,14 +273,14 @@ export default class PlaybackEngine {
   private stopPlayers() {
     for (const i of this.sheet.Instruments) {
       for (const v of i.Voices) {
-        this.instrumentPlayer.stop((v as any).midiInstrumentId);
+        this.instrumentPlayer.stop((v as VoiceWithMidi).midiInstrumentId);
       }
     }
   }
 
   // Used to avoid duplicate cursor movements after a rapid pause/resume action
   private clearTimeouts() {
-    for (let h of this.timeoutHandles) {
+    for (const h of this.timeoutHandles) {
       clearTimeout(h);
     }
     this.timeoutHandles = [];
